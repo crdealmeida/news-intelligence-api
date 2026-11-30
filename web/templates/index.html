@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="head">
+  <div>
+    <p class="eyebrow">Assuntos do dia</p>
+    <h1>{{ day|data_pt }}</h1>
+  </div>
+  <nav class="datenav" aria-label="Navegar entre datas">
+    {% if prev_day %}<a class="btn" href="{{ url_for('index', date=prev_day) }}" title="Dia anterior">‹</a>{% endif %}
+    <form method="get"><input type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()"></form>
+    {% if next_day %}<a class="btn" href="{{ url_for('index', date=next_day) }}" title="Próximo dia">›</a>{% endif %}
+    {% if day != today %}<a class="btn" href="{{ url_for('index') }}">Hoje</a>{% endif %}
+  </nav>
+</section>
+
+{% if error %}
+  <div class="state"><h2>API indisponível</h2><p>{{ error }}</p></div>
+{% elif not topics %}
+  <div class="state"><h2>Nenhuma análise para esta data</h2>
+    <p>Use “Atualizar notícias” para coletar e analisar as notícias de agora.</p></div>
+{% else %}
+  <section class="stats">
+    <div><strong>{{ stats.topics }}</strong><span>assuntos</span></div>
+    <div><strong>{{ stats.articles }}</strong><span>matérias</span></div>
+    <div><strong>{{ stats.sources }}</strong><span>fontes</span></div>
+  </section>
+
+  <div class="chips" role="group" aria-label="Filtrar por categoria">
+    <button class="chip active" data-cat="all">Todas</button>
+    {% for c in categories %}<button class="chip" data-cat="{{ c|slug }}">{{ c }}</button>{% endfor %}
+  </div>
+
+  <section class="list">
+  {% for t in topics %}
+    <article class="card" data-cat="{{ (t.category or 'Geral')|slug }}">
+      <div class="rank">{{ t.rank }}</div>
+      <div class="body">
+        <div class="meta">
+          <span class="badge cat-{{ (t.category or 'Geral')|slug }}">{{ t.category or 'Geral' }}</span>
+          <span class="muted">{{ t.news_count }} matéria{{ 's' if t.news_count != 1 }} · {{ t.sources_count }} fontes</span>
+          <span class="score" title="Relevância (0–100)"><i style="width: {{ t.score }}%"></i></span>
+          <span class="muted">{{ t.score|round(0)|int }}</span>
+        </div>
+        <h2>{{ t.title }}</h2>
+        <p class="summary">{{ t.summary }}</p>
+        <div class="sources">{% for s in t.sources %}<span class="src">{{ s }}</span>{% endfor %}
+          <span class="muted method">{{ 'Resumo por IA' if t.summary_method == 'openai' else 'Resumo automático' }}</span></div>
+        <details>
+          <summary>Ver as {{ t.articles|length }} matérias</summary>
+          <ul>{% for a in t.articles %}
+            <li><a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.title }}</a><span class="muted"> — {{ a.source }}</span></li>
+          {% endfor %}</ul>
+        </details>
+      </div>
+    </article>
+  {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}
