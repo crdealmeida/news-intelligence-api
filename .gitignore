@@ -1,0 +1,35 @@
+# Python e ambientes
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Dados e logs locais
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+logs/
+
+# Configuração local do editor
+.vscode/
+
+# Arquivos temporários e sistema operacional
+*.tmp
+*.bak
+*.swp
+Thumbs.db
+.DS_Store
+
+# Relatórios de cobertura
+coverage.xml
+ls_arquivos*.txt

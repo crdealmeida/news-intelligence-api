@@ -1,0 +1,24 @@
+{
+  "_aviso": "Valide os feeds com: python -m scripts.check_sources. Feeds mudam de endereço com o tempo.",
+  "sources": [
+    {"name": "Agência Brasil", "category": "Geral", "type": "rss",
+     "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", "enabled": true},
+    {"name": "G1", "category": "Geral", "type": "rss",
+     "url": "https://g1.globo.com/rss/g1/", "enabled": true},
+    {"name": "CNN Brasil", "category": "Geral", "type": "rss",
+     "url": "https://www.cnnbrasil.com.br/feed/", "enabled": true},
+    {"name": "BBC Brasil", "category": "Internacional", "type": "rss",
+     "url": "https://feeds.bbci.co.uk/portuguese/rss.xml", "enabled": true},
+    {"name": "Folha - Em cima da hora", "category": "Geral", "type": "rss",
+     "url": "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml", "enabled": true},
+    {"name": "Poder360", "category": "Política", "type": "rss",
+     "url": "https://www.poder360.com.br/feed/", "enabled": true},
+    {"name": "Exemplo NewsAPI (desativado)", "category": "Geral", "type": "api",
+     "url": "https://newsapi.org/v2/top-headlines",
+     "params": {"country": "br", "pageSize": 30},
+     "api_key_env": "NEWSAPI_KEY", "api_key_param": "apiKey",
+     "items_path": "articles", "title_field": "title", "url_field": "url",
+     "content_field": "description", "date_field": "publishedAt",
+     "enabled": false}
+  ]
+}
