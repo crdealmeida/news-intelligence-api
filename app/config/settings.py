@@ -3,9 +3,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+# Também exporta o .env para o ambiente do processo, para bibliotecas que leem variáveis
+# diretamente (ex.: HF_HUB_OFFLINE, do Hugging Face). Variáveis já definidas no sistema prevalecem.
+load_dotenv(BASE_DIR / ".env")
 
 
 class Settings(BaseSettings):

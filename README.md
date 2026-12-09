@@ -8,7 +8,7 @@ resumo curto e objetivo, com as fontes e os links originais.
 
 ```
 sources.json → coleta (RSS/API) → limpeza → deduplicação → SQLite
-            → agrupamento (TF-IDF + scikit-learn) → ranking (pandas) → resumo → /trends/today
+            → agrupamento (TF-IDF ou embeddings semânticos) → ranking (pandas) → resumo → /trends/today
 ```
 
 * **Agrupamento:** matérias sobre o mesmo fato viram um único tópico.
@@ -38,6 +38,23 @@ uvicorn app.main:app --reload          # http://localhost:8000/docs
 
 Sem internet? `python scripts/seed_demo.py` e depois `python scripts/run_analysis.py`.
 
+## Interface web (Flask)
+
+**Atalho para quem não usa terminal:** dê duplo clique em `iniciar.bat`. Ele prepara o ambiente na
+primeira vez, liga a API e a interface e abre o navegador. Para encerrar, use `parar.bat`.
+
+Painel simples para ler os assuntos do dia. Use dois terminais, na raiz do projeto:
+
+```powershell
+uvicorn app.main:app --reload     # terminal 1: API em http://localhost:8000
+python -m web.app                 # terminal 2: interface em http://localhost:5000
+```
+
+* Um card por assunto: categoria, relevância, resumo, fontes e links das matérias originais.
+* Filtro por categoria, navegação entre datas e botão **Atualizar notícias** (coleta e analisa).
+* Variáveis (opcionais, no `.env`): `NEWS_API_URL`, `WEB_PORT`, `WEB_SECRET_KEY`.
+* O servidor do Flask roda em modo de desenvolvimento: use apenas localmente.
+
 ## Endpoints
 
 | Método | Rota | Função |
@@ -63,5 +80,6 @@ pytest
 * A categoria do tópico vem do assunto (palavras-chave em `app/processors/categorizer.py`); se nada
   for reconhecido, usa a categoria da fonte.
 * Ajuste `CLUSTER_DISTANCE_THRESHOLD` (0.7–0.9): menor = grupos mais rígidos, maior = mais fusão.
-* Para trocar o TF-IDF por similaridade semântica: `pip install sentence-transformers` e
-  `EMBEDDING_BACKEND=sbert`.
+* Para agrupar por significado (em vez de palavras): `pip install sentence-transformers`, depois
+  `EMBEDDING_BACKEND=sbert` e `CLUSTER_DISTANCE_THRESHOLD=0.45` no `.env`. A primeira execução baixa
+  o modelo (~470 MB); depois, `HF_HUB_OFFLINE=1` evita consultas ao Hugging Face.
