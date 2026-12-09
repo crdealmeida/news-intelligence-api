@@ -19,9 +19,16 @@ rem 1) Primeira execucao: cria o ambiente e instala as dependencias
 if exist "%PY%" goto :ambiente_ok
 echo  Primeira execucao: preparando o ambiente.
 echo  Isso baixa varias bibliotecas e pode levar varios minutos. Aguarde...
-where python >nul 2>&1
-if errorlevel 1 goto :sem_python
-python -m venv .venv
+set "PYCMD="
+py -3 --version >nul 2>&1
+if not errorlevel 1 set "PYCMD=py -3"
+if defined PYCMD goto :tem_python
+python --version >nul 2>&1
+if not errorlevel 1 set "PYCMD=python"
+if not defined PYCMD goto :sem_python
+:tem_python
+echo  Usando Python: %PYCMD%
+%PYCMD% -m venv .venv
 if errorlevel 1 goto :erro
 "%PY%" -m pip install --upgrade pip
 "%PY%" -m pip install -r requirements.txt
@@ -86,6 +93,9 @@ echo.
 echo  [ERRO] O Python nao foi encontrado neste computador.
 echo  Instale em https://www.python.org/downloads/ e marque a opcao
 echo  "Add Python to PATH" durante a instalacao. Depois execute este arquivo de novo.
+echo.
+echo  Observacao: se o Windows abrir a Microsoft Store ao digitar "python", esse e
+echo  apenas um atalho. Instale o Python pelo site acima, nao pela Store.
 echo.
 pause
 exit /b 1
