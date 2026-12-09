@@ -9,7 +9,7 @@ import re
 from difflib import SequenceMatcher
 from typing import Dict, List, Optional, Tuple
 
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from app.config.settings import get_settings
 from app.core.exceptions import AIServiceError
@@ -19,6 +19,20 @@ from app.utils.text_utils import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Erros que não adianta repetir: sem crédito, chave inválida, modelo sem acesso etc.
+_PERMANENT_TYPES = {"AuthenticationError", "PermissionDeniedError", "NotFoundError", "BadRequestError"}
+_PERMANENT_MARKERS = (
+    "insufficient_quota", "credit_balance", "invalid_api_key", "incorrect api key",
+    "model_not_found", "does not exist", "do not have access",
+)
+
+
+def _is_permanent_error(exc: BaseException) -> bool:
+    if type(exc).__name__ in _PERMANENT_TYPES:
+        return True
+    text = str(exc).lower()
+    return any(marker in text for marker in _PERMANENT_MARKERS)
 
 SYSTEM_PROMPT = (
     "Você é um editor de jornal. Receberá manchetes e trechos de notícias de vários "
@@ -32,21 +46,33 @@ SYSTEM_PROMPT = (
 class AIService:
     def __init__(self) -> None:
         self.settings = get_settings()
+        self._openai_disabled = False  # vira True após erro permanente (ex.: sem crédito)
 
     # ------------------------------------------------------------------ API
     def summarize(self, articles: List[Dict], representative: int = 0) -> Tuple[str, str, str]:
         """Retorna (título, resumo, método). `articles`: dicts com title/content/source."""
-        if self.settings.openai_api_key:
+        if self.settings.openai_api_key and not self._openai_disabled:
             try:
                 title, summary = self._summarize_openai(articles)
                 return title, summary, "openai"
-            except Exception:
-                logger.warning("Resumo via OpenAI falhou; usando resumo extrativo.", exc_info=True)
+            except Exception as exc:
+                if _is_permanent_error(exc):
+                    # não insiste nos demais tópicos desta análise
+                    self._openai_disabled = True
+                    logger.warning(
+                        "OpenAI indisponível (%s: %s). Usando resumo extrativo nesta análise.",
+                        type(exc).__name__, str(exc)[:200],
+                    )
+                else:
+                    logger.warning("Resumo via OpenAI falhou; usando resumo extrativo.", exc_info=True)
         title, summary = self._summarize_extractive(articles, representative)
         return title, summary, "extractive"
 
     # ------------------------------------------------------------- OpenAI
-    @retry(stop=stop_after_attempt(2), wait=wait_exponential(min=1, max=4), reraise=True)
+    @retry(
+        retry=retry_if_exception(lambda exc: not _is_permanent_error(exc)),
+        stop=stop_after_attempt(2), wait=wait_exponential(min=1, max=4), reraise=True,
+    )
     def _summarize_openai(self, articles: List[Dict]) -> Tuple[str, str]:
         from openai import OpenAI  # import tardio: só é necessário com chave configurada
 

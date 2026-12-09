@@ -105,3 +105,21 @@ def test_minimo_de_fontes_por_topico(db):
     # ECON (3 fontes) e ESPORTE (2 fontes) ficam; TECH (1 fonte) é descartado
     assert len(topics) == 2
     assert all(t.sources_count >= 2 for t in topics)
+
+
+def test_ia_sem_credito_cai_no_extrativo_e_nao_insiste():
+    service = AIService()
+    service.settings = service.settings.model_copy(update={"openai_api_key": "sk-teste"})
+    calls = []
+
+    def sem_credito(articles):
+        calls.append(1)
+        raise RuntimeError("Error code: 429 - insufficient_quota: You have no credits remaining")
+
+    service._summarize_openai = sem_credito
+    arts = [{"title": t, "content": c, "source": s} for s, t, c in ECON]
+
+    _, _, method1 = service.summarize(arts, representative=0)
+    _, _, method2 = service.summarize(arts, representative=0)
+    assert method1 == method2 == "extractive"
+    assert len(calls) == 1  # a segunda chamada nem tenta a OpenAI
